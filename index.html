@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<!--
+    Cineplex - Premium Movie Recommendation & Booking Platform
+    Powered by Python Flask Backend + TMDB Movie API Integration
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cineplex - AI Movie Recommendations & Booking</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Background Decorative Glow Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- ============================================
+         NAVBAR
+         ============================================ -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <div class="logo" onclick="showSection('home')">
+                <i class="fa-solid fa-film logo-icon"></i> Cineplex<span>.</span>
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="#" data-section="home" class="nav-link active"><i class="fa-solid fa-house"></i> Home</a></li>
+                <li><a href="#" data-section="recommendations" class="nav-link highlight-link"><i class="fa-solid fa-wand-magic-sparkles"></i> For You</a></li>
+                <li><a href="#" data-section="my-bookings" class="nav-link"><i class="fa-solid fa-ticket"></i> My Bookings</a></li>
+                <li><a href="#" data-section="feedback" class="nav-link"><i class="fa-solid fa-comments"></i> Feedback</a></li>
+            </ul>
+
+            <div id="api-status-banner" class="status-banner">
+                <span class="status-dot"></span>
+                <span id="status-text">Connecting...</span>
+            </div>
+        </div>
+    </nav>
+
+    <main id="main-content">
+
+        <!-- ============================================
+             SECTION 1 - HOME
+             ============================================ -->
+        <section id="home" class="section active">
+            <div class="container">
+                <header class="hero">
+                    <div class="hero-badge"><i class="fa-solid fa-sparkles"></i> Smart Movie Platform</div>
+                    <h1 class="hero-title">Experience Cinema <span class="gradient-text">Like Never Before</span></h1>
+                    <p class="hero-desc">Discover top blockbusters, search real-time movie data via TMDB API, and book tickets instantly.</p>
+                </header>
+
+                <!-- Search + Category Filter Bar -->
+                <div class="search-filter-section">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search by movie title, genre, director, or keyword...">
+                        <button id="clear-search-btn" class="clear-btn hidden"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    <!-- Quick Category Pills -->
+                    <div class="category-pills" id="category-pills">
+                        <button class="cat-pill active" data-genre="all">All Movies</button>
+                        <button class="cat-pill" data-genre="Action">Action</button>
+                        <button class="cat-pill" data-genre="Sci-Fi">Sci-Fi</button>
+                        <button class="cat-pill" data-genre="Drama">Drama</button>
+                        <button class="cat-pill" data-genre="Comedy">Comedy</button>
+                        <button class="cat-pill" data-genre="Romance">Romance</button>
+                        <button class="cat-pill" data-genre="Crime">Crime</button>
+                    </div>
+                </div>
+
+                <!-- Section Header -->
+                <div class="section-header">
+                    <h2 class="section-title"><i class="fa-solid fa-fire text-accent"></i> Now Showing</h2>
+                    <span id="movie-count-badge" class="count-badge">Loading...</span>
+                </div>
+
+                <!-- Movie Grid -->
+                <div class="movie-grid" id="movie-grid">
+                    <div class="loader-container">
+                        <div class="spinner"></div>
+                        <p>Loading movies from Python API...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECTION 2 - PERSONALIZED RECOMMENDATIONS
+             ============================================ -->
+        <section id="recommendations" class="section hidden">
+            <div class="container">
+                <header class="hero text-center mb-4">
+                    <div class="hero-badge"><i class="fa-solid fa-brain"></i> Machine Learning Recommendation Engine</div>
+                    <h1 class="hero-title">Personalized <span class="gradient-text">Movie Matcher</span></h1>
+                    <p class="hero-desc">Select your mood and preferences below. Our Python TF-IDF recommendation engine will find your perfect cinematic match.</p>
+                </header>
+
+                <!-- Preference Quiz Card -->
+                <div class="glass-panel reco-quiz-card">
+                    <form id="reco-form">
+                        <div class="quiz-grid">
+                            <!-- Favorite Genres Pills -->
+                            <div class="form-group full-width">
+                                <label class="field-label"><i class="fa-solid fa-masks-theater"></i> Select Your Favorite Genres</label>
+                                <div id="genre-checkboxes" class="genre-pills-container">
+                                    <div class="loader-sm">Loading available genres...</div>
+                                </div>
+                            </div>
+
+                            <!-- Minimum Rating Slider -->
+                            <div class="form-group">
+                                <div class="slider-label-row">
+                                    <label class="field-label" for="reco-rating"><i class="fa-solid fa-star text-star"></i> Minimum Rating Filter</label>
+                                    <span class="rating-display"><span id="rating-val-display" class="highlight-val">7.5</span> / 10</span>
+                                </div>
+                                <input type="range" id="reco-rating" min="5.0" max="9.5" step="0.5" value="7.5" class="styled-range">
+                            </div>
+
+                            <!-- Release Era Selector -->
+                            <div class="form-group">
+                                <label class="field-label" for="reco-era"><i class="fa-solid fa-calendar-days"></i> Preferred Release Era</label>
+                                <div class="select-wrapper">
+                                    <select id="reco-era" class="styled-select">
+                                        <option value="all">Any Era (All Movies)</option>
+                                        <option value="modern">Modern Blockbusters (2010 - Present)</option>
+                                        <option value="2000s">2000s Hits (2000 - 2009)</option>
+                                        <option value="classic">Classic Cinema (Pre-2000)</option>
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down select-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn primary-btn btn-large w-100 mt-4 glow-btn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Personalized Recommendations
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Recommendation Results Header -->
+                <div class="reco-results-header mt-5">
+                    <h2 class="section-title"><i class="fa-solid fa-thumbs-up text-accent"></i> Recommended For You</h2>
+                    <span id="reco-match-count" class="count-badge hidden">0 Matches Found</span>
+                </div>
+
+                <div class="movie-grid" id="reco-movie-grid">
+                    <div class="placeholder-msg">
+                        <i class="fa-solid fa-clapperboard placeholder-icon"></i>
+                        <p>Select your favorite genres above and click <strong>'Generate Personalized Recommendations'</strong> to see your custom movie matches.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECTION 3 - MOVIE DETAILS
+             ============================================ -->
+        <section id="movie-details" class="section hidden">
+            <div class="container">
+                <button class="back-btn" id="back-to-movies-btn"><i class="fa-solid fa-arrow-left"></i> Back to Movies</button>
+
+                <div class="details-card glass-panel">
+                    <div class="details-layout">
+                        <!-- Left Poster -->
+                        <div class="movie-poster" id="detail-poster"></div>
+
+                        <!-- Right Info -->
+                        <div class="movie-info">
+                            <h1 id="detail-title" class="detail-title">Movie Title</h1>
+                            
+                            <div class="meta-row">
+                                <span id="detail-genre" class="badge badge-primary">Genre</span>
+                                <span id="detail-duration" class="meta-pill"><i class="fa-solid fa-clock"></i> 120 min</span>
+                                <span id="detail-rating" class="badge badge-star"><i class="fa-solid fa-star"></i> 8.5</span>
+                                <span id="detail-release" class="meta-pill"><i class="fa-solid fa-calendar"></i> 2024</span>
+                            </div>
+
+                            <p id="detail-desc" class="desc">Movie overview text goes here.</p>
+
+                            <div class="shows-section">
+                                <h3><i class="fa-solid fa-ticket"></i> Available Showtimes & Seats</h3>
+                                <div class="shows-list" id="shows-list">
+                                    <!-- Showtime buttons -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content-Based Recommendation Row -->
+                <div class="similar-section mt-5">
+                    <h3 class="section-title"><i class="fa-solid fa-sparkles text-accent"></i> Similar Movies You May Like</h3>
+                    <div class="suggestion-row" id="suggestion-row">
+                        <!-- Similar movie cards -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             BOOKING MODAL
+             ============================================ -->
+        <div id="booking-modal" class="modal">
+            <div class="modal-content glass-panel">
+                <span class="close-btn" id="close-booking-modal-btn">&times;</span>
+                <div class="modal-header">
+                    <i class="fa-solid fa-ticket modal-icon"></i>
+                    <h2>Reserve Tickets</h2>
+                </div>
+                
+                <div id="booking-show-info" class="booking-show-card"></div>
+
+                <form id="booking-form">
+                    <input type="hidden" id="booking-show-id">
+                    <div class="form-group">
+                        <label for="b-name">Full Name</label>
+                        <input type="text" id="b-name" required placeholder="e.g. John Doe" class="styled-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="b-email">Email Address</label>
+                        <input type="email" id="b-email" required placeholder="john@example.com" class="styled-input">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="b-seats">Number of Seats</label>
+                            <input type="number" id="b-seats" required min="1" max="10" value="1" class="styled-input">
+                        </div>
+                        <div class="form-group">
+                            <label>Estimated Total</label>
+                            <div class="total-price-tag" id="total-price-tag">$12.00</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn primary-btn w-100 glow-btn"><i class="fa-solid fa-circle-check"></i> Confirm Booking</button>
+                    <div id="booking-msg" class="msg"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ============================================
+             SECTION 4 - MY BOOKINGS
+             ============================================ -->
+        <section id="my-bookings" class="section hidden">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title"><i class="fa-solid fa-ticket-simple text-accent"></i> Manage Your Tickets</h2>
+                </div>
+
+                <div class="bookings-grid-layout">
+                    <!-- Left: Lookup & Cancel Form -->
+                    <div class="glass-panel lookup-panel">
+                        <h3><i class="fa-solid fa-magnifying-glass"></i> Lookup / Cancel Booking</h3>
+                        <p class="panel-desc">Enter your booking ID and email to manage or cancel a reservation.</p>
+
+                        <form id="cancel-form">
+                            <div class="form-group">
+                                <label for="c-id">Booking ID</label>
+                                <input type="number" id="c-id" required placeholder="e.g. 101" class="styled-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="c-email">Email used for booking</label>
+                                <input type="email" id="c-email" required placeholder="john@example.com" class="styled-input">
+                            </div>
+                            <button type="submit" class="btn danger-btn w-100"><i class="fa-solid fa-trash-can"></i> Cancel Reservation</button>
+                            <div id="cancel-msg" class="msg"></div>
+                        </form>
+                    </div>
+
+                    <!-- Right: Active Bookings List -->
+                    <div class="active-bookings-section">
+                        <h3><i class="fa-solid fa-receipt"></i> Active Booking Passes</h3>
+                        <div id="active-bookings-list" class="bookings-list">
+                            <div class="placeholder-msg">
+                                <p>Enter your email in the lookup form to display your active booking passes.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECTION 5 - FEEDBACK
+             ============================================ -->
+        <section id="feedback" class="section hidden">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title"><i class="fa-solid fa-star text-star"></i> Customer Reviews & Feedback</h2>
+                </div>
+
+                <div class="feedback-layout">
+                    <!-- Left: Feedback Form -->
+                    <div class="glass-panel feedback-form-panel">
+                        <h3><i class="fa-solid fa-pen-to-square"></i> Leave a Review</h3>
+                        <form id="feedback-form">
+                            <div class="form-group">
+                                <label for="f-name">Your Name</label>
+                                <input type="text" id="f-name" required placeholder="Alex Mercer" class="styled-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="f-rating">Rating</label>
+                                <div class="star-rating-selector" id="star-selector">
+                                    <i class="fa-solid fa-star star-btn active" data-rating="1"></i>
+                                    <i class="fa-solid fa-star star-btn active" data-rating="2"></i>
+                                    <i class="fa-solid fa-star star-btn active" data-rating="3"></i>
+                                    <i class="fa-solid fa-star star-btn active" data-rating="4"></i>
+                                    <i class="fa-solid fa-star star-btn active" data-rating="5"></i>
+                                    <input type="hidden" id="f-rating" value="5">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="f-comments">Comments & Experience</label>
+                                <textarea id="f-comments" rows="4" required placeholder="Tell us what you loved about the movie recommendations or booking experience..." class="styled-input"></textarea>
+                            </div>
+                            <button type="submit" class="btn primary-btn w-100 glow-btn"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
+                            <div id="feedback-msg" class="msg"></div>
+                        </form>
+                    </div>
+
+                    <!-- Right: Feedback Cards List -->
+                    <div class="feedback-list" id="feedback-list">
+                        <!-- Feedback cards populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <p>© 2026 Cineplex Recommendation Platform. Powered by Python Flask & TMDB API.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript File -->
+    <script src="js/script.js"></script>
+</body>
+</html>
